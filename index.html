@@ -41,6 +41,11 @@ ul:not(:empty)+.tasks{margin-top:.5rem;padding-top:.4rem;border-top:1px dashed v
 #msg{color:var(--mute);margin-bottom:.5rem}
 .week>h2{margin-top:0}
 @media(max-width:750px){.week .grid{grid-template-columns:1fr}.week .day{min-height:0}}
+.fit .month{overflow:visible}
+.fit .month h2{margin:0 0 8px}
+.fit .month .grid{min-width:0;gap:4px}
+.fit .month .day{min-height:96px;font-size:7pt;padding:3px}
+.fit .month .day h3{font-size:9pt}
 @page{size:letter landscape;margin:.4in}
 @media print{
 :root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#999;--blue:#14507a;--green:#1f7a5a}
@@ -53,6 +58,7 @@ h2{margin:0 0 .1in}
 .week .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:.1in}
 .week .day{min-height:3.45in;font-size:var(--fs,11pt);padding:6px}
 .day h3{font-size:11pt}
+.day{break-inside:avoid}
 .month{overflow:visible}
 .month .grid{min-width:0;gap:.05in}
 .month .day{min-height:1.05in;font-size:7pt;padding:3px}
@@ -70,6 +76,7 @@ h2{margin:0 0 .1in}
 <button id="prev">Previous week</button>
 <button id="next">Next week</button>
 <label class="btn">Upload plan<input type="file" id="file" accept=".md,.markdown,.txt"></label>
+<button id="pm">Print month</button>
 <button id="pall">Print all weeks</button>
 </nav>
 </header>
@@ -226,8 +233,24 @@ $('file').onchange=async e=>{
   if(load(md))try{localStorage.setItem(KEY,md)}catch{}
   e.target.value='';
 };
+function fit(){
+  const m=document.querySelector('.month');
+  if(view!=='month'||!m)return;
+  document.body.classList.add('fit');
+  const W=975,H=720;
+  const fits=z=>{m.style.width=W/z+'px';return m.offsetHeight*z<=H};
+  let z=1;
+  if(!fits(1)){
+    let lo=.1,hi=1;
+    for(let i=0;i<10;i++){const mid=(lo+hi)/2;if(fits(mid))lo=mid;else hi=mid}
+    z=lo;fits(z);
+  }
+  m.style.zoom=z;
+}
+onbeforeprint=fit;
+$('pm').onclick=()=>{view='month';render();print()};
 $('pall').onclick=()=>{render(true);print()};
-onafterprint=()=>render();
+onafterprint=()=>{document.body.classList.remove('fit');render()};
 
 let saved;try{saved=localStorage.getItem(KEY)}catch{}
 if(!saved||!load(saved))sitePlan();
