@@ -16,6 +16,9 @@ button,label.btn{font:inherit;background:var(--card);color:var(--ink);border:1px
 button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--card)}
 :focus-visible,label:focus-within{outline:3px solid var(--green);outline-offset:2px}
 input[type=file]{position:absolute;opacity:0;width:1px}
+#range{display:flex;flex-wrap:wrap;gap:.5rem}
+#range[hidden]{display:none}
+input[type=date]{font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.3rem .5rem}
 h2{font-size:1.1rem;margin:1rem 0 .5rem}
 .grid{display:grid;gap:.5rem}
 .week .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -59,11 +62,11 @@ h2{margin:0 0 .1in}
 <nav aria-label="Calendar controls">
 <button id="vw" aria-pressed="false">Week</button>
 <button id="vm" aria-pressed="true">Month</button>
+<button id="vr" aria-pressed="false">Date range</button>
+<span id="range" hidden><label>From <input type="date" id="from"></label> <label>To <input type="date" id="to"></label></span>
 <button id="prev">Previous week</button>
 <button id="next">Next week</button>
 <label class="btn">Upload plan<input type="file" id="file" accept=".md,.markdown,.txt"></label>
-<button id="reset">Use site plan</button>
-<button id="p1">Print this view</button>
 <button id="pall">Print all weeks</button>
 </nav>
 </header>
@@ -75,6 +78,7 @@ const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturda
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const KEY='planner-md';
 let plan,view='month',wk=0;
+const fromIso=v=>{const [y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d)};
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 
@@ -125,11 +129,11 @@ function info(d){
   return out;
 }
 
-function day(d){
+function day(d,ranged){
   const x=info(d);
   const ev=x.events.map(e=>'<li>'+(e.time?'<time>'+esc(e.time)+'</time>':'')+esc(e.text)+'</li>').join('');
   const meals=['lunch','dinner'].filter(k=>x.meals[k]).map(k=>'<li><b>'+(k==='lunch'?'Lunch':'Dinner')+':</b> '+esc(x.meals[k])+'</li>').join('');
-  return '<div class="day'+(d.getMonth()===plan.m?'':' out')+'"><h3>'+DAYS[d.getDay()].slice(0,3)+' '+d.getDate()+'</h3><ul>'+ev+'</ul>'+(meals?'<ul class="meals">'+meals+'</ul>':'')+'</div>';
+  return '<div class="day'+(ranged||d.getMonth()===plan.m?'':' out')+'"><h3>'+DAYS[d.getDay()].slice(0,3)+' '+(ranged?MONTHS[d.getMonth()].slice(0,3)+' ':'')+d.getDate()+'</h3><ul>'+ev+'</ul>'+(meals?'<ul class="meals">'+meals+'</ul>':'')+'</div>';
 }
 
 function week(w){
@@ -139,7 +143,23 @@ function week(w){
   }));
   const fs=size>500?'7.5pt':size>350?'9pt':'11pt';
   const f=d=>MONTHS[d.getMonth()].slice(0,3)+' '+d.getDate();
-  return '<section class="week" style="--fs:'+fs+'"><h2>'+f(w[0])+' to '+f(w[6])+', '+w[6].getFullYear()+'</h2><div class="grid">'+w.map(day).join('')+'<div class="day"><h3>Notes</h3></div></div></section>';
+  return '<section class="week" style="--fs:'+fs+'"><h2>'+f(w[0])+' to '+f(w[6])+', '+w[6].getFullYear()+'</h2><div class="grid">'+w.map(d=>day(d)).join('')+'<div class="day"><h3>Notes</h3></div></div></section>';
+}
+
+const dows=()=>DAYS.map(n=>'<div class="dow">'+n.slice(0,3)+'</div>').join('');
+
+function range(){
+  const a=$('from').value,b=$('to').value;
+  const note=t=>'<p role="alert">'+t+'</p>';
+  if(!a||!b)return note('Choose a “From” and a “To” date.');
+  if(b<a)return note('The “To” date is before the “From” date. Pick a later one.');
+  const d=fromIso(a),end=fromIso(b);
+  if((end-d)/864e5>366)return note('Choose a range of about a year or less.');
+  const label=x=>MONTHS[x.getMonth()].slice(0,3)+' '+x.getDate()+', '+x.getFullYear();
+  const title=label(d)+' to '+label(end);
+  let cells='<div class="day blank"></div>'.repeat(d.getDay());
+  for(;d<=end;d.setDate(d.getDate()+1))cells+=day(d,true);
+  return '<section class="month"><h2>'+title+'</h2><div class="grid">'+dows()+cells+'</div></section>';
 }
 
 function render(all){
@@ -147,9 +167,12 @@ function render(all){
   $('title').textContent=MONTHS[plan.m]+' '+plan.y;
   $('cal').innerHTML=all?plan.weeks.map(week).join(''):
     view==='week'?week(plan.weeks[wk]):
-    '<section class="month"><h2>'+MONTHS[plan.m]+' '+plan.y+'</h2><div class="grid">'+DAYS.map(n=>'<div class="dow">'+n.slice(0,3)+'</div>').join('')+plan.weeks.flat().map(d=>d.getMonth()===plan.m?day(d):'<div class="day blank"></div>').join('')+'</div></section>';
+    view==='range'?range():
+    '<section class="month"><h2>'+MONTHS[plan.m]+' '+plan.y+'</h2><div class="grid">'+dows()+plan.weeks.flat().map(d=>d.getMonth()===plan.m?day(d):'<div class="day blank"></div>').join('')+'</div></section>';
   $('vw').setAttribute('aria-pressed',view==='week');
   $('vm').setAttribute('aria-pressed',view==='month');
+  $('vr').setAttribute('aria-pressed',view==='range');
+  $('range').hidden=view!=='range';
   $('prev').hidden=$('next').hidden=view!=='week';
   $('prev').disabled=wk===0;
   $('next').disabled=wk===plan.weeks.length-1;
@@ -162,6 +185,8 @@ function load(md){
   const today=iso(new Date());
   wk=Math.max(0,p.weeks.findIndex(w=>w.some(d=>iso(d)===today)));
   $('msg').textContent='';
+  $('from').value=iso(new Date(p.y,p.m,1));
+  $('to').value=iso(new Date(p.y,p.m+1,0));
   render();
   return true;
 }
@@ -176,6 +201,8 @@ async function sitePlan(){
 
 $('vw').onclick=()=>{view='week';render()};
 $('vm').onclick=()=>{view='month';render()};
+$('vr').onclick=()=>{view='range';render()};
+$('from').onchange=$('to').onchange=()=>render();
 $('prev').onclick=()=>{wk--;render()};
 $('next').onclick=()=>{wk++;render()};
 $('file').onchange=async e=>{
@@ -184,8 +211,6 @@ $('file').onchange=async e=>{
   if(load(md))try{localStorage.setItem(KEY,md)}catch{}
   e.target.value='';
 };
-$('reset').onclick=()=>{try{localStorage.removeItem(KEY)}catch{}sitePlan()};
-$('p1').onclick=()=>print();
 $('pall').onclick=()=>{render(true);print()};
 onafterprint=()=>render();
 
