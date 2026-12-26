@@ -32,6 +32,9 @@ h2{font-size:1.1rem;margin:1rem 0 .5rem}
 ul{list-style:none;padding:0}
 li{margin-bottom:.25rem}
 time{color:var(--blue);font-weight:700;margin-right:.3em}
+.tasks label{display:flex;gap:.35em;align-items:flex-start;cursor:pointer}
+.tasks input{flex:none;margin-top:.2em;width:1em;height:1em;accent-color:var(--green)}
+.tasks input:checked+span{text-decoration:line-through;color:var(--mute)}
 .meals{margin-top:auto;padding-top:.4rem;border-top:1px dashed var(--line)}
 .meals b{color:var(--green)}
 .month .day{font-size:.8rem;min-height:7.5rem;padding:.35rem}
@@ -76,7 +79,8 @@ h2{margin:0 0 .1in}
 const $=id=>document.getElementById(id);
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const KEY='planner-md';
+const KEY='planner-md',CHECKS='planner-checks';
+let checks={};try{checks=JSON.parse(localStorage.getItem(CHECKS))||{}}catch{}
 let plan,view='month',wk=0;
 const fromIso=v=>{const [y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d)};
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -92,9 +96,11 @@ function parse(md){
     }else if(m=line.match(/^##\s+(.+)$/)){
       key=m[1].toLowerCase().trim();
     }else if(key&&(m=line.match(/^[-*]\s+(.+)$/))){
-      const b=p.blocks[key]||(p.blocks[key]={events:[],meals:{}});
+      const b=p.blocks[key]||(p.blocks[key]={events:[],tasks:[],meals:{}});
       const meal=m[1].match(/^(lunch|dinner)\s*:\s*(.*)$/i);
-      if(meal)b.meals[meal[1].toLowerCase()]=meal[2];
+      const task=m[1].match(/^\\?\[\s*([x✓]?)\s*\\?\]\s*(.*)$/i);
+      if(task){if(task[2])b.tasks.push({text:task[2],done:!!task[1]})}
+      else if(meal)b.meals[meal[1].toLowerCase()]=meal[2];
       else{
         const t=m[1].match(/^(\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2})\s+(.*)$/i);
         let at=-1;
@@ -120,10 +126,10 @@ function parse(md){
 }
 
 function info(d){
-  const out={events:[],meals:{}};
+  const out={events:[],tasks:[],meals:{}};
   for(const k of ['every day','every '+DAYS[d.getDay()].toLowerCase(),iso(d)]){
     const b=plan.blocks[k];
-    if(b){out.events.push(...b.events);Object.assign(out.meals,b.meals)}
+    if(b){out.events.push(...b.events);out.tasks.push(...b.tasks);Object.assign(out.meals,b.meals)}
   }
   out.events.sort((a,b)=>a.at-b.at);
   return out;
@@ -132,14 +138,18 @@ function info(d){
 function day(d,ranged){
   const x=info(d);
   const ev=x.events.map(e=>'<li>'+(e.time?'<time>'+esc(e.time)+'</time>':'')+esc(e.text)+'</li>').join('');
+  const tasks=x.tasks.map(t=>{
+    const id=iso(d)+'|'+t.text;
+    return '<li><label><input type="checkbox" data-id="'+esc(id)+'"'+((checks[id]??t.done)?' checked':'')+'><span>'+esc(t.text)+'</span></label></li>';
+  }).join('');
   const meals=['lunch','dinner'].filter(k=>x.meals[k]).map(k=>'<li><b>'+(k==='lunch'?'Lunch':'Dinner')+':</b> '+esc(x.meals[k])+'</li>').join('');
-  return '<div class="day'+(ranged||d.getMonth()===plan.m?'':' out')+'"><h3>'+DAYS[d.getDay()].slice(0,3)+' '+(ranged?MONTHS[d.getMonth()].slice(0,3)+' ':'')+d.getDate()+'</h3><ul>'+ev+'</ul>'+(meals?'<ul class="meals">'+meals+'</ul>':'')+'</div>';
+  return '<div class="day'+(ranged||d.getMonth()===plan.m?'':' out')+'"><h3>'+DAYS[d.getDay()].slice(0,3)+' '+(ranged?MONTHS[d.getMonth()].slice(0,3)+' ':'')+d.getDate()+'</h3><ul>'+ev+'</ul>'+(tasks?'<ul class="tasks">'+tasks+'</ul>':'')+(meals?'<ul class="meals">'+meals+'</ul>':'')+'</div>';
 }
 
 function week(w){
   const size=Math.max(...w.map(d=>{
     const x=info(d);
-    return x.events.map(e=>e.time+' '+e.text).concat(Object.values(x.meals)).join(' ').length;
+    return x.events.map(e=>e.time+' '+e.text).concat(x.tasks.map(t=>t.text),Object.values(x.meals)).join(' ').length;
   }));
   const fs=size>500?'7.5pt':size>350?'9pt':'11pt';
   const f=d=>MONTHS[d.getMonth()].slice(0,3)+' '+d.getDate();
@@ -199,6 +209,11 @@ async function sitePlan(){
   }catch{$('msg').textContent='No site plan found. Choose “Upload plan” to open a markdown file.'}
 }
 
+$('cal').onchange=e=>{
+  const c=e.target;if(!c.dataset.id)return;
+  checks[c.dataset.id]=c.checked;
+  try{localStorage.setItem(CHECKS,JSON.stringify(checks))}catch{}
+};
 $('vw').onclick=()=>{view='week';render()};
 $('vm').onclick=()=>{view='month';render()};
 $('vr').onclick=()=>{view='range';render()};
