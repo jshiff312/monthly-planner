@@ -26,7 +26,6 @@ h2{font-size:1.1rem;margin:1rem 0 .5rem}
 .month{overflow-x:auto}
 .day{background:var(--card);border:1.5px solid var(--mute);border-radius:6px;padding:.5rem;min-height:14rem;display:flex;flex-direction:column;overflow-wrap:anywhere}
 .day h3{font-size:.95rem;border-bottom:2px solid var(--green);margin-bottom:.35rem}
-.out h3,.out ul{opacity:.5}
 .blank{border-style:dashed;border-color:var(--line);background:none}
 .dow{font-weight:700;color:var(--blue);text-align:center}
 ul{list-style:none;padding:0}
@@ -144,7 +143,7 @@ function day(d,ranged){
     return '<li><label><input type="checkbox" data-id="'+esc(id)+'"'+((checks[id]??t.done)?' checked':'')+'><span>'+esc(t.text)+'</span></label></li>';
   }).join('');
   const meals=['lunch','dinner'].filter(k=>x.meals[k]).map(k=>'<li><b>'+(k==='lunch'?'Lunch':'Dinner')+':</b> '+esc(x.meals[k])+'</li>').join('');
-  return '<div class="day'+(ranged||d.getMonth()===plan.m?'':' out')+'"><h3>'+DAYS[d.getDay()].slice(0,3)+' '+(ranged?MONTHS[d.getMonth()].slice(0,3)+' ':'')+d.getDate()+'</h3><ul>'+ev+'</ul>'+(tasks?'<ul class="tasks">'+tasks+'</ul>':'')+(meals?'<ul class="meals">'+meals+'</ul>':'')+'</div>';
+  return '<div class="day"><h3>'+DAYS[d.getDay()].slice(0,3)+' '+(ranged?MONTHS[d.getMonth()].slice(0,3)+' ':'')+d.getDate()+'</h3><ul>'+ev+'</ul>'+(tasks?'<ul class="tasks">'+tasks+'</ul>':'')+(meals?'<ul class="meals">'+meals+'</ul>':'')+'</div>';
 }
 
 function week(w){
@@ -179,7 +178,7 @@ function render(all){
   $('cal').innerHTML=all?plan.weeks.map(week).join(''):
     view==='week'?week(plan.weeks[wk]):
     view==='range'?range():
-    '<section class="month"><h2>'+MONTHS[plan.m]+' '+plan.y+'</h2><div class="grid">'+dows()+plan.weeks.flat().map(d=>d.getMonth()===plan.m?day(d):'<div class="day blank"></div>').join('')+'</div></section>';
+    '<section class="month"><h2>'+MONTHS[plan.m]+' '+plan.y+'</h2><div class="grid">'+dows()+plan.weeks.flat().map(d=>day(d)).join('')+'</div></section>';
   $('vw').setAttribute('aria-pressed',view==='week');
   $('vm').setAttribute('aria-pressed',view==='month');
   $('vr').setAttribute('aria-pressed',view==='range');
