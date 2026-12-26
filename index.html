@@ -209,6 +209,7 @@ function load(md){
 }
 
 async function sitePlan(){
+  if(window.SITE_PLAN){load(window.SITE_PLAN);return}
   try{
     const r=await fetch('plan.md',{cache:'no-store'});
     if(!r.ok)throw 0;
