@@ -23,7 +23,7 @@ Don't write 6:45am-7:45am at the start, or it won't sort by time.
 
 ## every Tuesday
 
-* 
+* Lunch: Tuna Fish
 
 ## every Wednesday
 
@@ -31,7 +31,7 @@ Don't write 6:45am-7:45am at the start, or it won't sort by time.
 
 ## every Thursday
 
-* 
+* Lunch: Tuna Fish
 
 ## every Friday
 
@@ -50,13 +50,13 @@ Don't write 6:45am-7:45am at the start, or it won't sort by time.
 
 Monday
 
-* Dinner: Teriyaki Chicken and Rice
+* Dinner: Teriyaki Chicken \& Rice
 
 ## 2026-12-29
 
 Tuesday
 
-* Dinner: Butternut Squash, Chickpeas and Brown Rice
+* Dinner: Butternut Squash, Chickpeas \& Brown Rice
 
 ## 2026-12-30
 
@@ -80,7 +80,7 @@ Friday
 
 Saturday
 
-* Dinner: Ham and Cheese Sliders
+* Dinner: Ham \& Cheese Sliders
 
 ## 2027-01-03
 
@@ -117,13 +117,13 @@ Thursday
 
 Friday
 
-* Dinner: Tilapia and Rice
+* Dinner: Tilapia \& Rice
 
 ## 2027-01-09
 
 Saturday
 
-* Dinner: Pancakes and Sausage
+* Dinner: Pancakes \& Sausage
 
 ## 2027-01-10
 
